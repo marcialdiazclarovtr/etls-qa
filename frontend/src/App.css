@@ -5,28 +5,31 @@
 }
 
 html, body, #root {
-  height: 100%;
+  min-height: 100vh;
   width: 100%;
+  background-color: #B31C13;
 }
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background-color: #B31C13;
 }
 
 .app {
   min-height: 100vh;
   width: 100%;
-  background-size: cover;
-  background-position: center;
+  background-color: #B31C13;
+  background-size: 100% auto;
+  background-position: top center;
   background-repeat: no-repeat;
-  background-attachment: fixed;
+  padding-bottom: 30px;
 }
 
 /* Header */
 .header {
   display: flex;
   justify-content: center;
-  padding: 40px 20px 20px;
+  padding: 20px 20px 15px;
 }
 
 .header h1 {
@@ -42,10 +45,10 @@ body {
 
 /* Sección ETLs */
 .etls {
-  padding: 20px 40px;
+  padding: 30px 30px 10px;
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 12px;
   align-items: flex-start;
 }
 
@@ -141,4 +144,204 @@ body {
   font-size: 0.9rem;     /* ← párrafos del mensaje */
   line-height: 1.5;
   margin-bottom: 8px;
+}
+
+/* Grid principal */
+.main-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 500px);
+  gap: 60px;
+  padding: 0 80px 0 0;
+  align-items: start;
+}
+
+.runs-container {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.logs-section {
+  background: white;
+  border-radius: 10px;
+  padding: 14px 18px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.logs-section h3 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin-bottom: 10px;
+}
+
+.logs-box {
+  background: #fafafa;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 8px;
+  height: 180px;
+  overflow-y: auto;
+}
+
+.logs-empty {
+  color: #999;
+  text-align: center;
+  padding: 25px 10px;
+  font-size: 0.8rem;
+}
+
+.tasks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.task-item {
+  background: white;
+  padding: 6px 10px;
+  border-radius: 4px;
+  border-left: 3px solid #ccc;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.task-item:hover { background: #f0f0f0; }
+.task-item.selected { background: #eff6ff; border-left-width: 5px; }
+.task-item.state-success { border-left-color: #22c55e; }
+.task-item.state-failed { border-left-color: #ef4444; }
+.task-item.state-running { border-left-color: #3b82f6; }
+.task-item.state-queued, .task-item.state-scheduled { border-left-color: #f59e0b; }
+.task-item.state-upstream_failed { border-left-color: #f87171; }
+.task-item.state-skipped { border-left-color: #a3a3a3; }
+
+.task-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.task-state {
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.6rem;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #f0f0f0;
+  color: #444;
+  min-width: 70px;
+  text-align: center;
+}
+
+.state-success .task-state { background: #dcfce7; color: #166534; }
+.state-failed .task-state { background: #fee2e2; color: #991b1b; }
+.state-running .task-state { background: #dbeafe; color: #1e40af; }
+.state-queued .task-state, .state-scheduled .task-state { background: #fef3c7; color: #92400e; }
+.state-upstream_failed .task-state { background: #fecaca; color: #991b1b; }
+.state-skipped .task-state { background: #e5e5e5; color: #525252; }
+
+.task-id {
+  font-family: 'Courier New', monospace;
+  font-size: 0.75rem;
+  color: #333;
+  flex: 1;
+}
+
+.task-logs-panel {
+  margin: 5px 0 8px 20px;
+  border: 1px solid #d0d0d0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: white;
+}
+
+.task-logs-header {
+  background: #f3f4f6;
+  color: #1f2937;
+  padding: 5px 10px;
+  font-size: 0.75rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #d0d0d0;
+}
+
+.btn-close-logs {
+  background: none;
+  border: none;
+  color: #6b7280;
+  cursor: pointer;
+  font-size: 0.9rem;
+  padding: 0 4px;
+  line-height: 1;
+}
+
+.btn-close-logs:hover { color: #ef4444; }
+
+.task-logs-content {
+  background: white;
+  color: #111827;
+  padding: 8px 10px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 0.7rem;
+  height: 180px;        /* altura fija */
+  overflow-y: auto;
+  line-height: 1.5;
+}
+
+.log-line { white-space: pre-wrap; word-break: break-word; padding: 1px 0; }
+.log-line.plain { color: #4b5563; }
+.log-timestamp { color: #1f2937; }
+.log-level { font-weight: 700; padding: 0 4px; border-radius: 2px; }
+.log-level.log-info { color: #2563eb; background: #eff6ff; }
+.log-level.log-warning { color: #d97706; background: #fef3c7; }
+.log-level.log-error { color: #dc2626; background: #fee2e2; }
+.log-level.log-debug { color: #6b7280; background: #f3f4f6; }
+.log-message { color: #111827; }
+.log-separator { color: #6b7280; }
+.log-source { color: #0891b2; }
+
+/* Header de cada run con el progress */
+.run-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.run-header-row h3 {
+  margin-bottom: 0;
+}
+
+/* Barra circular de progreso */
+.progress-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.progress-ring {
+  transform: rotate(0deg);
+}
+
+.progress-ring-bg {
+  stroke: #e5e7eb;
+}
+
+.progress-ring-fill {
+  stroke: #22c55e;
+  transition: stroke-dasharray 0.5s ease;
+  stroke-linecap: round;
+}
+
+.progress-ring-fill.failed {
+  stroke: #ef4444;
+}
+
+.progress-text {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #444;
+  font-family: 'Courier New', monospace;
 }

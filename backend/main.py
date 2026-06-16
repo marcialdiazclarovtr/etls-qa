@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 import requests
 import os
 from datetime import datetime, timezone
+from urllib.parse import quote
 
 # Cargar variables de entorno desde el archivo .env
 load_dotenv()
@@ -147,6 +148,125 @@ async def trigger_dag(dag_id: str):
         raise HTTPException(status_code=503, detail="No se pudo conectar con Airflow")
     except requests.exceptions.Timeout:
         raise HTTPException(status_code=504, detail="Timeout conectando con Airflow")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+@app.get("/tasks/{dag_id}/{dag_run_id}")
+async def get_task_instances(dag_id: str, dag_run_id: str):
+    """
+    Lista las task instances de un DAG run con su estado.
+    """
+    try:
+        token = obtener_token_airflow()
+
+        dag_run_id_encoded = quote(dag_run_id, safe='')
+        url = f"{AIRFLOW_URL}/api/v2/dags/{dag_id}/dagRuns/{dag_run_id_encoded}/taskInstances"
+
+        print(f"Llamando a Airflow: {url}")
+
+        response = requests.get(
+            url,
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=10
+        )
+
+        print(f"Status: {response.status_code}")
+
+        if not response.ok:
+            raise HTTPException(
+                status_code=response.status_code,
+                detail=f"Error al obtener tasks: {response.text}"
+            )
+
+        return response.json()
+
+    except requests.exceptions.ConnectionError:
+        raise HTTPException(status_code=503, detail="No se pudo conectar con Airflow")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/task-logs/{dag_id}/{dag_run_id}/{task_id}/{try_number}")
+async def get_task_logs(dag_id: str, dag_run_id: str, task_id: str, try_number: int):
+    """
+    Obtiene los logs crudos de una task específica.
+    """
+    try:
+        token = obtener_token_airflow()
+
+        dag_run_id_encoded = quote(dag_run_id, safe='')
+        url = f"{AIRFLOW_URL}/api/v2/dags/{dag_id}/dagRuns/{dag_run_id_encoded}/taskInstances/{task_id}/logs/{try_number}"
+
+        print(f"Llamando a Airflow: {url}")
+
+        response = requests.get(
+            url,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/json"
+            },
+            timeout=15
+        )
+
+        print(f"Status: {response.status_code}")
+
+        if not response.ok:
+            raise HTTPException(
+                status_code=response.status_code,
+                detail=f"Error al obtener logs: {response.text}"
+            )
+
+        return response.json()
+
+    except requests.exceptions.ConnectionError:
+        raise HTTPException(status_code=503, detail="No se pudo conectar con Airflow")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+@app.get("/active-runs/{dag_id}")
+async def get_active_runs(dag_id: str):
+    """
+    Obtiene los runs activos (running o queued) de un DAG.
+    Devuelve el más reciente.
+    """
+    try:
+        token = obtener_token_airflow()
+
+        # Pedir runs filtrados por estado activo
+        url = f"{AIRFLOW_URL}/api/v2/dags/{dag_id}/dagRuns"
+        params = {
+            "state": ["running", "queued"],
+            "order_by": "-start_date",
+            "limit": 1
+        }
+
+        print(f"Buscando runs activos de: {dag_id}")
+
+        response = requests.get(
+            url,
+            params=params,
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=10
+        )
+
+        print(f"Status: {response.status_code}")
+
+        if not response.ok:
+            raise HTTPException(
+                status_code=response.status_code,
+                detail=f"Error al obtener runs activos: {response.text}"
+            )
+
+        return response.json()
+
+    except requests.exceptions.ConnectionError:
+        raise HTTPException(status_code=503, detail="No se pudo conectar con Airflow")
     except HTTPException:
         raise
     except Exception as e:
