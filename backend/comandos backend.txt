@@ -1,0 +1,13 @@
+cd proyecto-etls-qa/backend
+
+# Crear venv
+python -m venv venv
+
+# Activar venv (Windows)
+venv\Scripts\activate
+
+# Instalar dependencias
+pip install -r requirements.txt
+
+# Correr servidor
+uvicorn main:app --reload --port 8000

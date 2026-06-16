@@ -1,0 +1,144 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.app {
+  min-height: 100vh;
+  width: 100%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: center;
+  padding: 40px 20px 20px;
+}
+
+.header h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #1a1a1a;
+  background: white;
+  padding: 12px 35px;
+  border-radius: 5px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  letter-spacing: 0.5px;
+}
+
+/* Sección ETLs */
+.etls {
+  padding: 20px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  align-items: flex-start;
+}
+
+.etl-item {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  background: white;
+  padding: 10px 20px 10px 25px;
+  border-radius: 50px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.etl-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+/* Botón play verde redondo */
+.btn-play {
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  background: #22c55e;
+  border: none;
+  color: white;
+  font-size: 1.4rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(34, 197, 94, 0.4);
+  transition: all 0.2s ease;
+  padding-left: 4px; /* Compensa el triángulo ▶ visualmente */
+}
+
+.btn-play:hover {
+  background: #16a34a;
+  transform: scale(1.05);
+  box-shadow: 0 6px 14px rgba(34, 197, 94, 0.5);
+}
+
+.btn-play:active {
+  transform: scale(0.95);
+}
+
+/* Botón play deshabilitado (cuando el ambiente está cerrado) */
+.btn-play:disabled {
+  background: #9ca3af;
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.btn-play:disabled:hover {
+  background: #9ca3af;
+  transform: none;
+  box-shadow: none;
+}
+
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  pointer-events: none; /* deja que se pueda interactuar con el fondo si quieres */
+}
+
+.overlay-box {
+  pointer-events: auto;
+  background: white;
+  padding: 35px 45px;
+  font-size: medium;
+  border-radius: 12px;
+  max-width: 500px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Texto del overlay "Ambiente cerrado" */
+.overlay-box h2 {
+  font-size: 1.2rem;   /* ← "⚠️ Ambiente cerrado" */
+  margin-bottom: 18px;
+}
+
+.overlay-box p {
+  font-size: 0.9rem;     /* ← párrafos del mensaje */
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
