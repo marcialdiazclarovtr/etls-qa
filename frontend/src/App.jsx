@@ -16,6 +16,14 @@ function App() {
   const [token, setToken] = useState('');
   const [error, setError] = useState('');
 
+  // Buscador de RUTs
+  const [rutsInput, setRutsInput] = useState('');
+  const [selectedETL, setSelectedETL] = useState('');
+  const [selectedDB, setSelectedDB] = useState('');
+  const [searchResult, setSearchResult] = useState(null);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [rutsMapping, setRutsMapping] = useState({});
+
   // Monitoreo de tasks de un run
   const [runs, setRuns] = useState({});
   const [selectedTasks, setSelectedTasks] = useState({});
@@ -230,6 +238,63 @@ function App() {
     setUserClosedLogs(prev => ({ ...prev, [dagId]: true }));
   };
 
+  // Parsea los RUTs y devuelve { truncado: rut sin último dígito, original: rut completo }
+  const parseRuts = (text) => {
+    return text
+      .split(/[,;\n\s]+/)
+      .filter(r => r.length > 0)
+      .map(original => {
+        // Limpia puntos, espacios y guiones, luego quita el dígito verificador
+        const truncado = original.trim().replace(/[\s.\-]/g, '').slice(0, -1);
+        return { truncado, original: original.trim() };
+      })
+      .filter(r => r.truncado.length > 0);
+  };
+
+  const searchRuts = async () => {
+    const rutsParsed = parseRuts(rutsInput);
+    if (rutsParsed.length === 0) {
+      alert('Ingresa al menos un RUT');
+      return;
+    }
+    if (!selectedETL || !selectedDB) {
+      alert('Selecciona ETL y base de datos');
+      return;
+    }
+
+    // Construir mapping y lista para enviar
+    const mapping = {};
+    const ruts = rutsParsed.map(r => {
+      mapping[r.truncado] = r.original;
+      return r.truncado;
+    });
+    setRutsMapping(mapping);
+
+    setSearchLoading(true);
+    setSearchResult(null);
+
+    try {
+      const res = await fetch(`${API_URL}/search-ruts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ruts,
+          etl: selectedETL,
+          database: selectedDB
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Error en búsqueda');
+
+      setSearchResult(data);
+    } catch (e) {
+      alert(`Error en búsqueda: ${e.message}`);
+    } finally {
+      setSearchLoading(false);
+    }
+  };
+
   const sortTasks = (tasks) => {
     const order = { success: 0, failed: 0, upstream_failed: 0, skipped: 0, running: 1 };
     return [...tasks].sort((a, b) => {
@@ -402,6 +467,80 @@ function App() {
             })}
           </section>
         </div>
+        <section className="search-section">
+          <h3>Buscador de RUTs</h3>
+          <div className="search-controls">
+            <textarea
+              className="input-ruts"
+              placeholder="Ingrese RUTs aquí (separados por coma, espacio o salto de línea)"
+              value={rutsInput}
+              onChange={(e) => setRutsInput(e.target.value)}
+              rows="3"
+            />
+
+            <select
+              className="select-combo"
+              value={selectedETL}
+              onChange={(e) => setSelectedETL(e.target.value)}
+            >
+              <option value="">Seleccionar ETL</option>
+              <option value="andes">ETL Andes (seq_hfc_andes_qa)</option>
+              <option value="amdocs">ETL Amdocs (NEWwa_QA)</option>
+            </select>
+
+            <select
+              className="select-combo"
+              value={selectedDB}
+              onChange={(e) => setSelectedDB(e.target.value)}
+            >
+              <option value="">Seleccionar BDD</option>
+              <option value="origen">Origen</option>
+              <option value="destino">Destino</option>
+            </select>
+
+            <button
+              className="btn-play"
+              title="Buscar RUTs"
+              onClick={searchRuts}
+              disabled={searchLoading || !rutsInput || !selectedETL || !selectedDB}
+            >▶</button>
+          </div>
+
+          {searchResult && (
+            <div className="search-result">
+              {searchResult.tablas.map((tabla, idx) => (
+                <div key={idx} className="search-result-table">
+                  <h4>
+                    {tabla.nombre}: {tabla.encontrados.length}/{searchResult.total} encontrados
+                  </h4>
+                  {tabla.no_encontrados.length > 0 && searchResult.tipo === 'destino' && (
+                    <p className="search-warning">
+                      ⚠️ Los siguientes ruts no están en el destino de la ETL (tabla {tabla.nombre}):
+                      <br />
+                      <span className="warning-ruts">
+                        {tabla.no_encontrados.map(r => rutsMapping[r] || r).join(', ')}
+                      </span>
+                    </p>
+                  )}
+                  <div className="search-result-grid">
+                    <div>
+                      <strong>✅ Encontrados ({tabla.encontrados.length}):</strong>
+                      <ul>
+                        {tabla.encontrados.map((r, i) => <li key={i}>{rutsMapping[r] || r}</li>)}
+                      </ul>
+                    </div>
+                    <div>
+                      <strong>❌ No encontrados ({tabla.no_encontrados.length}):</strong>
+                      <ul>
+                        {tabla.no_encontrados.map((r, i) => <li key={i}>{rutsMapping[r] || r}</li>)}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
     </div>
     );
 }
