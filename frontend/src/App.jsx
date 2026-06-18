@@ -331,15 +331,6 @@ function App() {
         className="app"
         style={{ backgroundImage: `url(${fondoClaro})` }}
     >
-        {!ambienteAbierto && (
-          <div className="overlay">
-            <div className="overlay-box">
-              <h2>⚠️ Ambiente cerrado</h2>
-              <p>No se pueden ejecutar las ETL, el ambiente de desarrollo de Airflow está cerrado.</p>
-              <p>El ambiente abre entre <strong>11am y 10pm</strong>.</p>
-            </div>
-          </div>
-        )}
       
       <header className="header">
         <h1>ETLs QA</h1>
@@ -373,16 +364,24 @@ function App() {
           </section>
 
           <section className="runs-container">
-            {Object.keys(runs).length === 0 && (
-              <div className="logs-section">
-                <h3>Logs de ejecución</h3>
-                <div className="logs-box">
-                  <p className="logs-empty">Ejecuta una ETL para ver sus tasks en vivo</p>
+          {!ambienteAbierto ? (
+            <div className="logs-section ambiente-cerrado">
+              <h2>⚠️ Ambiente cerrado</h2>
+              <p>No se pueden ejecutar las ETL, el ambiente de desarrollo de Airflow está cerrado.</p>
+              <p>El ambiente abre entre <strong>11am y 10pm</strong>.</p>
+            </div>
+          ) : (
+            <>
+              {Object.keys(runs).length === 0 && (
+                <div className="logs-section">
+                  <h3>Logs de ejecución</h3>
+                  <div className="logs-box">
+                    <p className="logs-empty">Ejecuta una ETL para ver sus tasks en vivo</p>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {Object.entries(runs).map(([dagId, runData]) => {
+              {Object.entries(runs).map(([dagId, runData]) => {
               const sortedTasks = sortTasks(runData.tasks || []);
               const selected = selectedTasks[dagId];
               const logs = taskLogs[dagId] || '';
@@ -465,6 +464,8 @@ function App() {
                 </div>
               );
             })}
+            </>
+          )}
           </section>
         </div>
         <section className="search-section">
