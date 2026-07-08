@@ -45,10 +45,20 @@ DB_CONFIG = {
         'password': os.getenv("OMS_QA_PASSWORD"),
         'dsn': os.getenv("OMS_QA_DSN")
     },
+    'OMS_QA_2': {
+        'user': os.getenv("OMS_QA_USER_2"),
+        'password': os.getenv("OMS_QA_PASSWORD_2"),
+        'dsn': os.getenv("OMS_QA_DSN_2")
+    },
     'ODS': {
         'user': os.getenv("ODS_USER"),
         'password': os.getenv("ODS_PASSWORD"),
         'dsn': os.getenv("ODS_DSN")
+    },
+    'ODS_2': {
+        'user': os.getenv("ODS_USER_2"),
+        'password': os.getenv("ODS_PASSWORD_2"),
+        'dsn': os.getenv("ODS_DSN_2")
     }
 }
 
@@ -358,6 +368,11 @@ async def search_ruts(req: SearchRutsRequest):
                 query = QUERIES['amdocs_origen']
                 col_rut = 'RUT'
                 tabla_nombre = 'OMS'
+            elif req.etl == 'amdocs_2':
+                config_name = 'OMS_QA_2'
+                query = QUERIES['amdocs_origen_2']
+                col_rut = 'RUT'
+                tabla_nombre = 'OMS'
             else:
                 raise HTTPException(status_code=400, detail=f"ETL desconocida: {req.etl}")
 
@@ -393,7 +408,7 @@ async def search_ruts(req: SearchRutsRequest):
                 }]
             }
 
-        elif req.database == 'destino':
+        elif req.database == 'destino' and req.etl != 'amdocs_2':
             try:
                 ruts_numericos = [int(r) for r in req.ruts]
             except ValueError:
@@ -440,6 +455,70 @@ async def search_ruts(req: SearchRutsRequest):
 
                 # F_PRODUCT: CUST_ID ya viene sin verificador, comparar directo
                 query_fproduct = QUERIES['destino_f_product'].replace('{ruts}', ruts_str)
+                print(f"Ejecutando query en F_PRODUCT")
+
+                print("===== QUERY F_PRODUCT =====")
+                print(query_fproduct)
+                print("===========================")
+
+                df_fproduct = pd.read_sql(query_fproduct, conn)
+                ruts_fproduct = set(df_fproduct['CUST_ID'].astype(str).tolist())
+
+                encontrados = sorted(list(ruts_input & ruts_fproduct))
+                no_encontrados = sorted(list(ruts_input - ruts_fproduct))
+                tablas_resultado.append({
+                    "nombre": "F_PRODUCT",
+                    "encontrados": encontrados,
+                    "no_encontrados": no_encontrados
+                })
+                
+        elif req.database == 'destino' and req.etl == 'amdocs_2':
+            try:
+                ruts_numericos = [int(r) for r in req.ruts]
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Los RUTs deben ser numéricos")
+
+            if len(ruts_numericos) == 0:
+                raise HTTPException(status_code=400, detail="No hay RUTs válidos")
+
+            # Para F_PRODUCT (CUST_ID numérico): lista de números separados por coma
+            ruts_str = ','.join(str(r) for r in ruts_numericos)
+            # Para CUSTOMER (CUST_RUT texto): lista entre comillas
+
+            tablas_resultado = []
+
+            with conectar_oracle('ODS_2') as conn:
+                # CUSTOMER: query con SUBSTR, devuelve CUST_RUT con guión, hay que normalizar
+                query_customer = QUERIES['destino_customer_2'].replace('{ruts}', ruts_str)
+                
+                print(f"RUTS RECIBIDOS: {req.ruts}")
+                print(f"RUTS NUMERICOS: {ruts_numericos}")
+                print(f"RUTS STRING: {ruts_str}")
+
+                print("Ejecutando query en CUSTOMER")
+
+                print("===== QUERY CUSTOMER =====")
+                print(query_customer)
+                print("==========================")
+
+                df_customer = pd.read_sql(query_customer, conn)
+
+                ruts_customer = set(
+                    df_customer['CUST_ID']
+                    .astype(str)
+                    .tolist()
+                )
+
+                encontrados = sorted(list(ruts_input & ruts_customer))
+                no_encontrados = sorted(list(ruts_input - ruts_customer))
+                tablas_resultado.append({
+                    "nombre": "CUSTOMER",
+                    "encontrados": encontrados,
+                    "no_encontrados": no_encontrados
+                })
+
+                # F_PRODUCT: CUST_ID ya viene sin verificador, comparar directo
+                query_fproduct = QUERIES['destino_f_product_2'].replace('{ruts}', ruts_str)
                 print(f"Ejecutando query en F_PRODUCT")
 
                 print("===== QUERY F_PRODUCT =====")

@@ -16,6 +16,9 @@ function App() {
   const [token, setToken] = useState('');
   const [error, setError] = useState('');
 
+  // Ver manual 
+  const [showManual, setShowManual] = useState(false);
+
   // Buscador de RUTs
   const [rutsInput, setRutsInput] = useState('');
   const [selectedETL, setSelectedETL] = useState('');
@@ -331,7 +334,100 @@ function App() {
         className="app"
         style={{ backgroundImage: `url(${fondoClaro})` }}
     >
-      
+
+      <button className="btn-manual" onClick={() => setShowManual(true)}>
+        Ver manual 📖 <span className="btn-manual-hint">(click aquí)</span>
+      </button>
+
+      {showManual && (
+        <div className="manual-overlay" onClick={() => setShowManual(false)}>
+          <div className="manual-box" onClick={(e) => e.stopPropagation()}>
+            <button
+              className="manual-close"
+              onClick={() => setShowManual(false)}
+              aria-label="Cerrar"
+            >✕</button>
+
+            <h2>Manual de uso</h2>
+
+            <section>
+              <h3>🎯 ¿Qué hace esta página?</h3>
+              <p>
+                Permite ejecutar y monitorear las ETLs del ambiente QA de Airflow, además
+                de verificar si ciertos RUTs están presentes en las bases de datos de origen (SBL_QA / OMS_QA)
+                o destino (ODS) antes de correr una ETL.
+              </p>
+            </section>
+
+            <section>
+              <h3>▶️ Ejecutar una ETL</h3>
+              <ol>
+                <li>Ve que ETL necesitas correr, la ETL Andes corresponde a números fijos y la de Amdocs a números móviles.</li>
+                <li>Haz click en el botón verde ▶ junto al nombre de la ETL para ejecutarla.</li>
+                <li>Aparecerá una caja a la derecha mostrando el proceso de ejecución de la ETL en tiempo real.</li>
+                <li>Puedes hacer click en cualquier otra task para ver sus logs.</li>
+                <li>La barra circular indica el progreso (tasks completadas / total).</li>
+              </ol>
+            </section>
+
+            <section>
+              <h3>🟢 Estados de las tasks</h3>
+              <ul>
+                <li><strong>SUCCESS</strong> – Task finalizada correctamente</li>
+                <li><strong>RUNNING</strong> – Task en ejecución</li>
+                <li><strong>QUEUED / SCHEDULED</strong> – Esperando turno</li>
+                <li><strong>FAILED</strong> – La task falló</li>
+                <li><strong>UPSTREAM_FAILED</strong> – Una task anterior falló</li>
+                <li><strong>SKIPPED</strong> – Task omitida</li>
+              </ul>
+            </section>
+
+            <section>
+              <h3>⏰ Horario del ambiente</h3>
+              <p>
+                El ambiente de Airflow (plataforma donde se ejecutan las ETLs) está abierto de <strong>11am a 10pm</strong>. Fuera de
+                ese horario, los botones de ejecución se deshabilitan automáticamente.
+              </p>
+            </section>
+
+            <section>
+              <h3>🔒 Ejecuciones simultáneas</h3>
+              <p>
+                Si una ETL ya está corriendo, su botón se deshabilita (gris) para evitar
+                ejecutarla dos veces en paralelo. Se rehabilita automáticamente al
+                terminar.
+              </p>
+            </section>
+
+            <section>
+              <h3>🔍 Buscador de RUTs</h3>
+              <p>
+                Sirve para verificar si los RUTs ya están en la base de datos de destino o si están en la base de datos de origen, y asi ver si es necesario ejecutar la ETL (si los ruts ya están en la base de datos de destino no es necesario ejecutar la ETL).
+              </p>
+              <ol>
+                <li>Pega los RUTs en el cuadro (acepta varios formatos: con guión, con puntos, separados por coma, espacio o salto de línea).</li>
+                <li>Selecciona la <strong>ETL</strong>: Andes o Amdocs.</li>
+                <li>Selecciona la <strong>BDD</strong>: Origen o Destino.</li>
+                <li>Click en ▶ y verás los RUTs encontrados / no encontrados.</li>
+              </ol>
+              <p>
+                <strong>Origen</strong> → verifica si los datos serán extraidos por la ETL.<br />
+                <strong>Destino</strong> → verifica si los datos fueron movidos por la ETL.
+              </p>
+            </section>
+
+            <section>
+              <h3>💡 Tips</h3>
+              <ul>
+                <li>Si abres la página y una ETL ya estaba corriendo, los logs aparecen automáticamente desde donde va.</li>
+                <li>Los logs se actualizan en vivo cada 15 segundos.</li>
+                <li>Si cierras los logs de una task con la ✕, no volverán a abrirse solos.</li>
+              </ul>
+            </section>
+          </div>
+        </div>
+      )}
+
       <header className="header">
         <h1>ETLs QA</h1>
         </header>
@@ -351,7 +447,7 @@ function App() {
             </div>
 
             <div className="etl-item">
-              <span className="etl-name">ETL Amdocs (NEWwa_QA)</span>
+              <span className="etl-name">ETL Amdocs - PMX 3 (NEWwa_QA) </span>
               <button
                 className="btn-play"
                 title={runs['NEWwa_QA'] && !runs['NEWwa_QA'].finished
@@ -359,6 +455,18 @@ function App() {
                   : 'Ejecutar ETL Amdocs'}
                 onClick={() => triggerDag('NEWwa_QA')}
                 disabled={!ambienteAbierto || (runs['NEWwa_QA'] && !runs['NEWwa_QA'].finished)}
+              >▶</button>
+            </div>
+
+            <div className="etl-item">
+              <span className="etl-name">ETL Amdocs - PMX 2 (NEWwa_QA)</span>
+              <button
+                className="btn-play"
+                title={runs['NEWwa_QA_2'] && !runs['NEWwa_QA_2'].finished
+                  ? 'ETL Amdocs ya está en ejecución'
+                  : 'Ejecutar ETL Amdocs'}
+                onClick={() => triggerDag('NEWwa_QA_2')}
+                disabled={!ambienteAbierto || (runs['NEWwa_QA_2'] && !runs['NEWwa_QA_2'].finished)}
               >▶</button>
             </div>
           </section>
@@ -486,7 +594,8 @@ function App() {
             >
               <option value="">Seleccionar ETL</option>
               <option value="andes">ETL Andes (seq_hfc_andes_qa)</option>
-              <option value="amdocs">ETL Amdocs (NEWwa_QA)</option>
+              <option value="amdocs">ETL Amdocs - PMX 3 (NEWwa_QA)</option>
+              <option value="amdocs_2">ETL Amdocs - PMX 2 (NEWwa_QA_2)</option>
             </select>
 
             <select
